@@ -124,8 +124,8 @@ func installService() (string, error) {
 		return "", fmt.Errorf("找不到程序文件 %s", target)
 	}
 
-	workDir, err := os.Getwd()
-	if err != nil {
+	workDir := appDataDir()
+	if workDir == "" {
 		workDir = exeDir()
 	}
 
@@ -137,9 +137,12 @@ func installService() (string, error) {
 	}
 
 	// AppParameters 只传 "server"，服务启动时从配置文件读取要修改的项。
+	// 服务默认以 LocalSystem 运行，%APPDATA% 会指向系统账户目录；
+	// 这里显式指定为当前用户的 %APPDATA%，保证服务能读到 HwName.json 并写入 HwName.log。
 	// AppExit 设为 Exit，避免程序执行完退出后被 nssm 反复重启。
 	for _, args := range [][]string{
 		{"set", svcName, "AppDirectory", workDir},
+		{"set", svcName, "AppEnvironmentExtra", "APPDATA=" + workDir},
 		{"set", svcName, "AppParameters", "server"},
 		{"set", svcName, "AppExit", "Default", "Exit"},
 		{"set", svcName, "AppExit", "0", "Exit"},
